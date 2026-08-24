@@ -1,99 +1,100 @@
 import sqlite3
 
-DB_name = "cuidado_familia.db"
+DB_NAME = "family_care.db"
 
 def get_connection():
-    """Create a connection to the SQLite database."""
-    conn = sqlite3.connect(DB_name)
-    conn.execute("PRAGMA foreign_keys = ON;")  # Enable foreign key support
+    """Returns a connection to the SQLite database with foreign key support enabled."""
+    conn = sqlite3.connect(DB_NAME)
+    conn.execute("PRAGMA foreign_keys = ON;")
     return conn
 
 def create_tables():
-    """Create the necessary tables in the database."""
+    """Creates all required tables for the healthcare management and accessibility system."""
     conn = get_connection()
     cursor = conn.cursor()
 
-    # Create the 'patience' table
+    # 1. Patients Table
     cursor.execute("""
-    CREATE TABLE IF NOT EXISTS pacientes (
+    CREATE TABLE IF NOT EXISTS patients (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        nome TEXT NOT NULL,
-        data_nascimento TEXT,
-        observacoes_medicas TEXT
+        name TEXT NOT NULL,
+        birth_date TEXT,
+        medical_notes TEXT
     );
     """)
-    
-    # Create the 'medications' table
+
+    # 2. Medications Table
     cursor.execute("""
-    CREATE TABLE IF NOT EXISTS medicamentos (
+    CREATE TABLE IF NOT EXISTS medications (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        nome TEXT NOT NULL,
-        dosagem TEXT NOT NULL,
-        estoque_atual INTEGER NOT NULL DEFAULT 0,
-        estoque_minimo INTEGER NOT NULL DEFAULT 5,
-        instrucoes_uso TEXT
+        name TEXT NOT NULL,
+        dosage TEXT NOT NULL,
+        current_stock INTEGER NOT NULL DEFAULT 0,
+        min_stock INTEGER NOT NULL DEFAULT 5,
+        usage_instructions TEXT
     );
     """)
-    
-    # Create the 'prescriptions' table
+
+    # 3. Prescriptions Table
     cursor.execute("""
-    CREATE TABLE IF NOT EXISTS prescricoes (
+    CREATE TABLE IF NOT EXISTS prescriptions (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        paciente_id INTEGER NOT NULL,
-        medicamento_id INTEGER NOT NULL,
-        horario_inicio TEXT NOT NULL, -- Formato HH:MM
-        frequencia_horas INTEGER NOT NULL, -- Ex: 8 para tomar de 8 em 8 horas
-        data_inicio TEXT NOT NULL, -- Formato YYYY-MM-DD
-        data_fim TEXT, -- Formato YYYY-MM-DD (NULL para uso contínuo)
-        ativo INTEGER DEFAULT 1, -- 1 para Ativo, 0 para Inativo
-        FOREIGN KEY (paciente_id) REFERENCES pacientes (id) ON DELETE CASCADE,
-        FOREIGN KEY (medicamento_id) REFERENCES medicamentos (id) ON DELETE CASCADE
+        patient_id INTEGER NOT NULL,
+        medication_id INTEGER NOT NULL,
+        start_time TEXT NOT NULL, -- Format HH:MM
+        frequency_hours INTEGER NOT NULL, -- e.g., 8 for every 8 hours
+        start_date TEXT NOT NULL, -- Format YYYY-MM-DD
+        end_date TEXT, -- Format YYYY-MM-DD (NULL for continuous use)
+        is_active INTEGER DEFAULT 1, -- 1 for True, 0 for False
+        FOREIGN KEY (patient_id) REFERENCES patients (id) ON DELETE CASCADE,
+        FOREIGN KEY (medication_id) REFERENCES medications (id) ON DELETE CASCADE
     );
     """)
-    
-    # Create the 'medication_logs' table
+
+    # 4. Dose History Table
     cursor.execute("""
-    CREATE TABLE IF NOT EXISTS historico_doses (
+    CREATE TABLE IF NOT EXISTS dose_history (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        prescricao_id INTEGER NOT NULL,
-        horario_previsto TEXT NOT NULL, -- Formato YYYY-MM-DD HH:MM:SS
-        horario_tomado TEXT, -- Formato YYYY-MM-DD HH:MM:SS
-        status TEXT NOT NULL DEFAULT 'PENDENTE', -- 'PENDENTE', 'TOMADO', 'ATRASADO', 'PERDIDO'
-        confirmado_por TEXT, -- 'VOZ_PAI', 'APP_MAE', 'AUTOMATICO'
-        FOREIGN KEY (prescricao_id) REFERENCES prescricoes (id) ON DELETE CASCADE
+        prescription_id INTEGER NOT NULL,
+        scheduled_time TEXT NOT NULL, -- Format YYYY-MM-DD HH:MM:SS
+        taken_time TEXT, -- Format YYYY-MM-DD HH:MM:SS
+        status TEXT NOT NULL DEFAULT 'PENDING', -- 'PENDING', 'TAKEN', 'LATE', 'MISSED'
+        confirmed_by TEXT, -- 'VOICE_FATHER', 'APP_MOTHER', 'AUTOMATIC'
+        FOREIGN KEY (prescription_id) REFERENCES prescriptions (id) ON DELETE CASCADE
     );
     """)
-    
-    # Create the medical consultations table
+
+    # 5. Appointments Table
     cursor.execute("""
-    CREATE TABLE IF NOT EXISTS consultas (
+    CREATE TABLE IF NOT EXISTS appointments (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        paciente_id INTEGER NOT NULL,
-        medico_especialidade TEXT NOT NULL,
-        data_hora TEXT NOT NULL, -- Formato YYYY-MM-DD HH:MM
-        local TEXT,
-        preparo_instrucoes TEXT,
-        status TEXT NOT NULL DEFAULT 'AGENDADA', -- 'AGENDADA', 'REALIZADA', 'CANCELADA'
-        FOREIGN KEY (paciente_id) REFERENCES pacientes (id) ON DELETE CASCADE
+        patient_id INTEGER NOT NULL,
+        doctor_specialty TEXT NOT NULL,
+        appointment_time TEXT NOT NULL, -- Format YYYY-MM-DD HH:MM
+        location TEXT,
+        preparation_instructions TEXT,
+        status TEXT NOT NULL DEFAULT 'SCHEDULED', -- 'SCHEDULED', 'COMPLETED', 'CANCELLED'
+        FOREIGN KEY (patient_id) REFERENCES patients (id) ON DELETE CASCADE
     );
     """)
-    
-    # Create the medical exams table
+
+    # 6. Medical Exams Table
     cursor.execute("""
-    CREATE TABLE IF NOT EXISTS exames (
+    CREATE TABLE IF NOT EXISTS medical_exams (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
-        paciente_id INTEGER NOT NULL,
-        tipo_exame TEXT NOT NULL,
-        data_realizacao TEXT NOT NULL, -- Formato YYYY-MM-DD
-        arquivo_path TEXT,
-        texto_ocr TEXT,
-        resumo_laudo TEXT,
-        FOREIGN KEY (paciente_id) REFERENCES pacientes (id) ON DELETE CASCADE
+        patient_id INTEGER NOT NULL,
+        exam_type TEXT NOT NULL,
+        exam_date TEXT NOT NULL, -- Format YYYY-MM-DD
+        file_path TEXT,
+        ocr_text TEXT,
+        report_summary TEXT,
+        FOREIGN KEY (patient_id) REFERENCES patients (id) ON DELETE CASCADE
     );
     """)
-    
+
     conn.commit()
     conn.close()
-    
+    print("All tables created successfully!")
+
 if __name__ == "__main__":
     create_tables()
